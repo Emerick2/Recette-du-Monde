@@ -53,7 +53,13 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
             headers: {
             'Content-Type': 'application/json',
             },
-            body: JSON.stringify({"target":target}),
+            body: JSON.stringify(
+                {
+                    "target":target,
+                    "id_recipe" : 1,
+                    "token_jwt_user":"string"
+                }
+            ),
         });
 
         const result = await response.json();

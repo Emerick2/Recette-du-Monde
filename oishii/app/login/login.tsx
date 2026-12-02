@@ -1,5 +1,7 @@
 'use client';
+import {cookies} from 'next/headers';
 import {SyntheticEvent, useState} from 'react';
+import {createCookie} from 'react-router';
 
 export default function Login() {
     const [token, setToken] = useState<string>("");
@@ -37,6 +39,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
+                CreateCookieToken(result.message);
                 setStatusCreateAnAccount('Compte créé avec succès !');
             }
         } catch (error) {
@@ -44,8 +47,6 @@ export default function Login() {
             setStatusCreateAnAccount("Une erreur est survenue lors de l'inscription.");
         }
     };
-
-
 
     const HandleSubmitLogin = async (e: SyntheticEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -73,6 +74,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
+                CreateCookieToken(result.message);
                 setStatusLogin('Compte connecter avec succès !');
             }
         } catch (error) {
@@ -111,4 +113,30 @@ export default function Login() {
             }
         </>
     );
+}
+
+export const CreateCookieToken = async (token: string) =>  {
+    const cookieStore = await cookies();
+
+    cookieStore.set('session_token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+    });
+}
+
+export const ReadCookieToken = async () : Promise<string | null> => {
+    const cookieStore = await cookies();
+    const value : string | undefined =  cookieStore.get('session_token')?.value;
+    if (value == undefined) {
+        return null;
+    } else {
+        return value;
+    }
+}
+
+export const DeleteCookieToken = async () => {
+    const cookieStore = await cookies();
+    cookieStore.delete('session_token');
 }
