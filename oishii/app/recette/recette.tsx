@@ -84,8 +84,6 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
     }
 }
 
-
-// export default function Recette(data : Recipe) {
 export default function Recette() {
     const [dishPortionSize, setDishPortionSize] = useState<number>(1);
     const [dishPortionSizeInput, setDishPortionSizeInput] = useState<string>("1");
@@ -96,10 +94,38 @@ export default function Recette() {
     const [star3, setStar3] = useState<string>(starOff);
     const [star4, setStar4] = useState<string>(starOff);
     const [star5, setStar5] = useState<string>(starOff);
-    
-    // useEffect(() => {
-    //     RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5);
-    // }, []);
+    const [numberOfRatingsRecipe, setNumberOfRatingsRecipe] = useState<number>(0);
+
+    const idRecipe : number = 6;
+
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function LoadCount() {
+            try {
+                const response : Response = await fetch('http://localhost:3001/recipe/rating/number', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id_recipe : idRecipe
+                    }),
+                });
+                if (response.ok){
+                    const responseNumber = await response.json();
+                    setNumberOfRatingsRecipe(responseNumber)
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        LoadCount();
+
+        return () => controller.abort();
+    }, []);
 
     // Recette exemple :
     const data : Recipe = {
@@ -298,6 +324,8 @@ export default function Recette() {
                     <h2>Noter</h2>
                     <hr/>
                 </article>
+                {numberOfRatingsRecipe == 1 ? <p>{numberOfRatingsRecipe} personne a déjà noté cette recette !</p> : null}
+                {numberOfRatingsRecipe > 1 ? <p>{numberOfRatingsRecipe} personnes ont déjà noté cette recette !</p> : null}
                 <div id="the-star">
                     <img src={star1} alt="Étoile" onClick={() => {RecipeRating(1, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
                     <img src={star2} alt="Étoile" onClick={() => {RecipeRating(2, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>

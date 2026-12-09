@@ -3,3 +3,7 @@ export interface Rating {
     id_recipe : number;
     token_jwt_user:string;
 }
+
+export interface RatingNumber {
+    id_recipe : number;
+}

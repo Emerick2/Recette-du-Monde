@@ -100,4 +100,14 @@ export class AppServiceRecipe {
             message: userHasAlreadyVoted ? 'Note mise à jour.' : 'Note enregistrée.',
         };
     }
+
+    async NumberRatingsRecipe(idRecipe:number) {
+        const query = `
+            SELECT COUNT(*) as total
+            FROM note n
+            WHERE n.id_recette = ?;
+        `;
+        const [rows] : any = await this.connexion.query(query, [idRecipe]);
+        return rows[0].total
+    }
 }
