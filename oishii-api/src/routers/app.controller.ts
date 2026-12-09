@@ -47,6 +47,12 @@ export class AppController {
 	NumberRatingsRecipe(@Body() data: RatingNumber) {
 		return this.appServiceRecipe.NumberRatingsRecipe(data.id_recipe);
 	}
+
+	// Moyenne des notes d'une recette
+	@Post("recipe/rating/average")
+	AverageRatingsRecipe(@Body() data: RatingNumber) {
+		return this.appServiceRecipe.AverageRatingsRecipe(data.id_recipe);
+	}
 }
 
 /*

@@ -101,7 +101,7 @@ export class AppServiceRecipe {
         };
     }
 
-    async NumberRatingsRecipe(idRecipe:number) {
+    async NumberRatingsRecipe(idRecipe:number) : Promise<number> {
         const query = `
             SELECT COUNT(*) as total
             FROM note n
@@ -109,5 +109,15 @@ export class AppServiceRecipe {
         `;
         const [rows] : any = await this.connexion.query(query, [idRecipe]);
         return rows[0].total
+    }
+
+    async AverageRatingsRecipe(idRecipe:number) : Promise<number> {
+        const query = `
+            SELECT AVG(note) as total
+            FROM note n
+            WHERE n.id_recette = ?;
+        `;
+        const [rows] : any = await this.connexion.query(query, [idRecipe]);
+        return Math.floor(rows[0].total);
     }
 }
