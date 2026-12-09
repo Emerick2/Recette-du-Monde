@@ -37,7 +37,7 @@ export class AppController {
     }
 
 	// Noter une recette.
-	@Post("recipe/rating")
+	@Post("recipe/rating/new")
 	RecipeRating(@Body() data: Rating) {
 		return this.appServiceRecipe.RecipeRating(data.target, data.id_recipe, data.token_jwt_user);
     }

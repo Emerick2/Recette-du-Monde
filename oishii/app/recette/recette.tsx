@@ -2,7 +2,7 @@
 import {useEffect, useState} from "react";
 import {Recipe} from "../Interface";
 import "./recipe.css";
-import {ReadCookieToken} from "../cookies";
+import {DeleteCookieToken, ReadCookieToken} from "../cookies";
 
 export const RecipeRating = async (target : number, setStar1: (value: string) => void, setStar2: (value: string) => void, setStar3: (value: string) => void, setStar4: (value: string) => void, setStar5: (value: string) => void, idRecipe : number) => {
     const starOff = "/picture/star/star-off-border.png";
@@ -61,24 +61,35 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
             token_jwt_user : tokenJWT
         };
 
-        const response = await fetch('http://localhost:3001/recipe/rating', {
+        const response = await fetch('http://localhost:3001/recipe/rating/new', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
+        console.log(response);
 
         const responseBody = await response.text();
         if (!responseBody) {
             throw new Error(`L'API n'a retourné aucun contenu (HTTP ${response.status}).`);
         }
-        const result: { message?: string } = JSON.parse(responseBody);
+        const result: { message?: string | string[] } = JSON.parse(responseBody);
         if (!response.ok) {
-            console.log("Statut HTTP :", response.status);
-        } else {
-            console.log('Succès :', result.message);
+            const errorMessage = Array.isArray(result.message)
+                ? result.message.join(', ')
+                : result.message ?? `Erreur HTTP ${response.status}`;
+
+            if (response.status === 401) {
+                await DeleteCookieToken();
+                console.error(`Session invalide ou expirée. Reconnectez-vous. ${errorMessage}`);
+            } else {
+                console.error(errorMessage);
+            }
+            return;
         }
+
+        console.log('Succès :', result.message);
     } catch (error) {
         console.error('Erreur lors de la requête :', error);
     }
