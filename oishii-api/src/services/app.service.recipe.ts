@@ -83,6 +83,21 @@ export class AppServiceRecipe {
         }
 
         const userHasAlreadyVoted:boolean = await this.UserHasAlreadyVoted(idRecipe, idUser);
-        
+
+        if (userHasAlreadyVoted) {
+            await this.connexion.query(
+                'UPDATE note SET note = ? WHERE id_recette = ? AND id_auteur = ?',
+                [target, idRecipe, idUser],
+            );
+        } else {
+            await this.connexion.query(
+                'INSERT INTO note (id_recette, id_auteur, note) VALUES (?, ?, ?)',
+                [idRecipe, idUser, target],
+            );
+        }
+
+        return {
+            message: userHasAlreadyVoted ? 'Note mise à jour.' : 'Note enregistrée.',
+        };
     }
 }

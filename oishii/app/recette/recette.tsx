@@ -4,7 +4,7 @@ import {Recipe} from "../Interface";
 import "./recipe.css";
 import {ReadCookieToken} from "../cookies";
 
-export const RecipeRating = async (target : number, setStar1: (value: string) => void, setStar2: (value: string) => void, setStar3: (value: string) => void, setStar4: (value: string) => void, setStar5: (value: string) => void, ) => {
+export const RecipeRating = async (target : number, setStar1: (value: string) => void, setStar2: (value: string) => void, setStar3: (value: string) => void, setStar4: (value: string) => void, setStar5: (value: string) => void, idRecipe : number) => {
     const starOff = "/picture/star/star-off-border.png";
     const starOn = "/picture/star/star-on-yellow-border.png";
     if (target < 1) target = 1;
@@ -55,21 +55,25 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
             return;
         }
 
+        const data = {
+            target : target,
+            id_recipe : idRecipe,
+            token_jwt_user : tokenJWT
+        };
+
         const response = await fetch('http://localhost:3001/recipe/rating', {
             method: 'POST',
             headers: {
-            'Content-Type': 'application/json',
+                'Content-Type': 'application/json',
             },
-            body: JSON.stringify(
-                {
-                    "target":target,
-                    "id_recipe" : 1,
-                    "token_jwt_user":tokenJWT
-                }
-            ),
+            body: JSON.stringify(data),
         });
 
-        const result = await response.json();
+        const responseBody = await response.text();
+        if (!responseBody) {
+            throw new Error(`L'API n'a retourné aucun contenu (HTTP ${response.status}).`);
+        }
+        const result: { message?: string } = JSON.parse(responseBody);
         if (!response.ok) {
             console.log("Statut HTTP :", response.status);
         } else {
@@ -93,14 +97,15 @@ export default function Recette() {
     const [star4, setStar4] = useState<string>(starOff);
     const [star5, setStar5] = useState<string>(starOff);
     
-    useEffect(() => {
-        RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5);
-    }, []);
+    // useEffect(() => {
+    //     RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5);
+    // }, []);
 
     // Recette exemple :
     const data : Recipe = {
+        id : 6,
         author : {
-            id : 0,
+            id : 6,
             name : "mon nom",
             email : "le mail",
             profile_picture : "",
@@ -294,11 +299,11 @@ export default function Recette() {
                     <hr/>
                 </article>
                 <div id="the-star">
-                    <img src={star1} alt="Étoile" onClick={() => {RecipeRating(1, setStar1, setStar2, setStar3, setStar4, setStar5);}}/>
-                    <img src={star2} alt="Étoile" onClick={() => {RecipeRating(2, setStar1, setStar2, setStar3, setStar4, setStar5);}}/>
-                    <img src={star3} alt="Étoile" onClick={() => {RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5);}}/>
-                    <img src={star4} alt="Étoile" onClick={() => {RecipeRating(4, setStar1, setStar2, setStar3, setStar4, setStar5);}}/>
-                    <img src={star5} alt="Étoile" onClick={() => {RecipeRating(5, setStar1, setStar2, setStar3, setStar4, setStar5);}}/>
+                    <img src={star1} alt="Étoile" onClick={() => {RecipeRating(1, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star2} alt="Étoile" onClick={() => {RecipeRating(2, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star3} alt="Étoile" onClick={() => {RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star4} alt="Étoile" onClick={() => {RecipeRating(4, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star5} alt="Étoile" onClick={() => {RecipeRating(5, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
                 </div>
                 <br/><br/><br/><br/><br/>
             </section>

@@ -3,6 +3,7 @@ import { AppService } from '../services/app.service.js';
 import { AppServiceUser } from '../services/app.service.user.js';
 import { AppServiceRecipe } from '../services/app.service.recipe.js';
 import type { User, UserDeletionRequest, UserLogin } from '../models/User.js';
+import type {Rating} from '../models/Rating.js';
 
 @Controller()
 export class AppController {
@@ -37,8 +38,8 @@ export class AppController {
 
 	// Noter une recette.
 	@Post("recipe/rating")
-	RecipeRating(@Body() target: number, id_recipe : number, token_jwt_user:string) {
-		return this.appServiceRecipe.RecipeRating(target, id_recipe, token_jwt_user);
+	RecipeRating(@Body() data: Rating) {
+		return this.appServiceRecipe.RecipeRating(data.target, data.id_recipe, data.token_jwt_user);
     }
 }
 

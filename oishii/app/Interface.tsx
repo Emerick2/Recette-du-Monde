@@ -10,6 +10,7 @@ export interface Preparation {
 }
 
 export interface Recipe {
+    id : number,
     author : User,
     dish_ingredient: DishIngredient[],
     notes : number[],

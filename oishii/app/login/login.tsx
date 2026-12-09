@@ -38,7 +38,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
-                CreateCookieToken(result.message);
+                await CreateCookieToken(result.message);
                 setStatusCreateAnAccount('Compte créé avec succès !');
             }
         } catch (error) {
@@ -73,7 +73,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
-                CreateCookieToken(result.message);
+                await CreateCookieToken(result.message);
                 setStatusLogin('Compte connecter avec succès !');
             }
         } catch (error) {

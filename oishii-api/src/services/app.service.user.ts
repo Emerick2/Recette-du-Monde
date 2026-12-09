@@ -131,7 +131,7 @@ export class AppServiceUser {
         return '200';
     }
 
-    async GetUser(data: UserLogin): Promise<Object> {
+    async GetUser(data: UserLogin): Promise<{ message: string; statusCode: number }> {
         const query = `
             SELECT mot_de_passe_hash
             FROM utilisateur
@@ -153,6 +153,6 @@ export class AppServiceUser {
             throw new UnauthorizedException("Adresse e-mail ou mot de passe invalide.");
         }
 
-        return {message: MakeTheJWT(data.email, this.jwtService), statusCode: 200};
+        return {message: await MakeTheJWT(data.email, this.jwtService), statusCode: 200};
     }
 }
