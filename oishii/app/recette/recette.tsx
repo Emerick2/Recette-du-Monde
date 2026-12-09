@@ -1,17 +1,205 @@
 'use client';
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {Recipe} from "../Interface";
 import "./recipe.css";
+import {ReadCookieToken} from "../cookies";
 
-// export default function Recette(data : Recipe) {
+export const RecipeRating = async (target : number, setStar1: (value: string) => void, setStar2: (value: string) => void, setStar3: (value: string) => void, setStar4: (value: string) => void, setStar5: (value: string) => void, idRecipe : number) => {
+    const starOff = "/picture/star/star-off-border.png";
+    const starOn = "/picture/star/star-on-yellow-border.png";
+    if (target < 1) target = 1;
+    if (target > 5) target = 5;
+
+    switch(target) {
+        case 1 :
+            setStar1(starOn);
+            setStar2(starOff);
+            setStar3(starOff);
+            setStar4(starOff);
+            setStar5(starOff);
+            break;
+        case 2 :
+            setStar1(starOn);
+            setStar2(starOn);
+            setStar3(starOff);
+            setStar4(starOff);
+            setStar5(starOff);
+            break;
+        case 3 :
+            setStar1(starOn);
+            setStar2(starOn);
+            setStar3(starOn);
+            setStar4(starOff);
+            setStar5(starOff);
+            break;
+        case 4 :
+            setStar1(starOn);
+            setStar2(starOn);
+            setStar3(starOn);
+            setStar4(starOn);
+            setStar5(starOff);
+            break;
+        case 5 :
+            setStar1(starOn);
+            setStar2(starOn);
+            setStar3(starOn);
+            setStar4(starOn);
+            setStar5(starOn);
+            break;
+    }
+
+    try {
+        const tokenJWT : string | null = await ReadCookieToken();
+        if (tokenJWT == null) {
+            console.log("L’utilisateur n’est pas connecté.");
+            return;
+        }
+
+        const data = {
+            target : target,
+            id_recipe : idRecipe,
+            token_jwt_user : tokenJWT
+        };
+
+        const response = await fetch('http://localhost:3001/recipe/rating', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        const responseBody = await response.text();
+        if (!responseBody) {
+            throw new Error(`L'API n'a retourné aucun contenu (HTTP ${response.status}).`);
+        }
+        const result: { message?: string } = JSON.parse(responseBody);
+        if (!response.ok) {
+            console.log("Statut HTTP :", response.status);
+        } else {
+            console.log('Succès :', result.message);
+        }
+    } catch (error) {
+        console.error('Erreur lors de la requête :', error);
+    }
+}
+
 export default function Recette() {
     const [dishPortionSize, setDishPortionSize] = useState<number>(1);
     const [dishPortionSizeInput, setDishPortionSizeInput] = useState<string>("1");
+    
+    const starOff = "/picture/star/star-off-border.png";
+    const starOn = "/picture/star/star-on-yellow-border.png";
+    const [star1, setStar1] = useState<string>(starOff);
+    const [star2, setStar2] = useState<string>(starOff);
+    const [star3, setStar3] = useState<string>(starOff);
+    const [star4, setStar4] = useState<string>(starOff);
+    const [star5, setStar5] = useState<string>(starOff);
+    
+    const [numberOfRatingsRecipe, setNumberOfRatingsRecipe] = useState<number>(0);
+    const [star1_true, setStar1_true] = useState<string>(starOff);
+    const [star2_true, setStar2_true] = useState<string>(starOff);
+    const [star3_true, setStar3_true] = useState<string>(starOff);
+    const [star4_true, setStar4_true] = useState<string>(starOff);
+    const [star5_true, setStar5_true] = useState<string>(starOff);
+
+
+    const idRecipe : number = 6;
+
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function LoadCount() {
+            try {
+                const response : Response = await fetch('http://localhost:3001/recipe/rating/number', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id_recipe : idRecipe
+                    }),
+                });
+                if (response.ok){
+                    const responseNumber = await response.json();
+                    setNumberOfRatingsRecipe(responseNumber)
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        async function CreatedTheAverage() {
+            let average : number = 5;
+            try {
+                const response : Response = await fetch('http://localhost:3001/recipe/rating/average', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id_recipe : idRecipe
+                    }),
+                });
+                if (response.ok){
+                    average = await response.json();
+                }
+            } catch (error) {
+                console.error(error);
+            }
+
+
+            switch (average) {
+                case 1 :
+                    setStar1_true(starOn);
+                    setStar2_true(starOff);
+                    setStar3_true(starOff);
+                    setStar4_true(starOff);
+                    setStar5_true(starOff);
+                    break;
+                case 2 :
+                    setStar1_true(starOn);
+                    setStar2_true(starOn);
+                    setStar3_true(starOff);
+                    setStar4_true(starOff);
+                    setStar5_true(starOff);
+                    break;
+                case 3 :
+                    setStar1_true(starOn);
+                    setStar2_true(starOn);
+                    setStar3_true(starOn);
+                    setStar4_true(starOff);
+                    setStar5_true(starOff);
+                    break;
+                case 4 :
+                    setStar1_true(starOn);
+                    setStar2_true(starOn);
+                    setStar3_true(starOn);
+                    setStar4_true(starOn);
+                    setStar5_true(starOff);
+                    break;
+                case 5 :
+                    setStar1_true(starOn);
+                    setStar2_true(starOn);
+                    setStar3_true(starOn);
+                    setStar4_true(starOn);
+                    setStar5_true(starOn);
+                    break;
+            }
+        }
+
+        LoadCount();
+        CreatedTheAverage();
+
+        return () => controller.abort();
+    }, []);
 
     // Recette exemple :
     const data : Recipe = {
+        id : 6,
         author : {
-            id : 0,
+            id : 6,
             name : "mon nom",
             email : "le mail",
             profile_picture : "",
@@ -198,6 +386,32 @@ export default function Recette() {
                 </section>
             </section>
 
+            <section id="note-section">
+                <article className="name-of-a-part">
+                    <img src="/picture/icone/rating.png"/>
+                    <h2>Noter</h2>
+                    <hr/>
+                </article>
+                <div id="the-star">
+                    <img src={star1} alt="Étoile" onClick={() => {RecipeRating(1, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star2} alt="Étoile" onClick={() => {RecipeRating(2, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star3} alt="Étoile" onClick={() => {RecipeRating(3, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star4} alt="Étoile" onClick={() => {RecipeRating(4, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                    <img src={star5} alt="Étoile" onClick={() => {RecipeRating(5, setStar1, setStar2, setStar3, setStar4, setStar5, data.author.id);}}/>
+                </div>
+                
+                {numberOfRatingsRecipe == 1 ? <p>{numberOfRatingsRecipe} personne a déjà noté cette recette !</p> : null}
+                {numberOfRatingsRecipe > 1 ? <p>{numberOfRatingsRecipe} personnes ont déjà noté cette recette !</p> : null}
+                <br/><br/>
+                <div id="the-star">
+                    <img src={star1_true} alt="Étoile"/>
+                    <img src={star2_true} alt="Étoile"/>
+                    <img src={star3_true} alt="Étoile"/>
+                    <img src={star4_true} alt="Étoile"/>
+                    <img src={star5_true} alt="Étoile"/>
+                </div>
+                <br/><br/><br/><br/><br/>
+            </section>
         </div>
     );
 }

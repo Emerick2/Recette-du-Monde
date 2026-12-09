@@ -1,5 +1,6 @@
 'use client';
 import {SyntheticEvent, useState} from 'react';
+import {CreateCookieToken} from '../cookies';
 
 export default function Login() {
     const [token, setToken] = useState<string>("");
@@ -37,6 +38,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
+                await CreateCookieToken(result.message);
                 setStatusCreateAnAccount('Compte créé avec succès !');
             }
         } catch (error) {
@@ -44,8 +46,6 @@ export default function Login() {
             setStatusCreateAnAccount("Une erreur est survenue lors de l'inscription.");
         }
     };
-
-
 
     const HandleSubmitLogin = async (e: SyntheticEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -73,6 +73,7 @@ export default function Login() {
             } else {
                 console.log('Succès :', result.message);
                 setToken(result.message);
+                await CreateCookieToken(result.message);
                 setStatusLogin('Compte connecter avec succès !');
             }
         } catch (error) {
@@ -112,3 +113,4 @@ export default function Login() {
         </>
     );
 }
+

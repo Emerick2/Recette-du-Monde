@@ -1,13 +1,16 @@
 import { Controller, Get, Post, Body, Delete } from '@nestjs/common';
 import { AppService } from '../services/app.service.js';
 import { AppServiceUser } from '../services/app.service.user.js';
+import { AppServiceRecipe } from '../services/app.service.recipe.js';
 import type { User, UserDeletionRequest, UserLogin } from '../models/User.js';
+import type {Rating, RatingNumber} from '../models/Rating.js';
 
 @Controller()
 export class AppController {
 	constructor(
 		private readonly appService: AppService,
-		private readonly appServiceUser: AppServiceUser
+		private readonly appServiceUser: AppServiceUser,
+		private readonly appServiceRecipe: AppServiceRecipe
 	) {}
 
 	@Get('recettes')
@@ -32,6 +35,24 @@ export class AppController {
 	GetUser(@Body() donnees: UserLogin) {
 		return this.appServiceUser.GetUser(donnees);
     }
+
+	// Noter une recette.
+	@Post("recipe/rating")
+	RecipeRating(@Body() data: Rating) {
+		return this.appServiceRecipe.RecipeRating(data.target, data.id_recipe, data.token_jwt_user);
+    }
+
+	// Nombre de note sur une recette
+	@Post("recipe/rating/number")
+	NumberRatingsRecipe(@Body() data: RatingNumber) {
+		return this.appServiceRecipe.NumberRatingsRecipe(data.id_recipe);
+	}
+
+	// Moyenne des notes d'une recette
+	@Post("recipe/rating/average")
+	AverageRatingsRecipe(@Body() data: RatingNumber) {
+		return this.appServiceRecipe.AverageRatingsRecipe(data.id_recipe);
+	}
 }
 
 /*

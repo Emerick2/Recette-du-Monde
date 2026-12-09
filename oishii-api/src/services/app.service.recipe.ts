@@ -1,16 +1,14 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
-import type { User, UserDeletionRequest, UserLogin } from '../models/User.js';
-import { HashPassword, MakeTheJWT, WhoIAm } from './app.service.hashPassword.js';
-import {JwtService} from '@nestjs/jwt';
-import mysql from 'mysql2/promise';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import bcrypt from 'bcrypt';
-import type { Recipe, Ingredient, Steps } from '../models/Recette.js';
+import mysql from 'mysql2/promise';
+import {WhoIAm} from './app.service.hashPassword.js';
+import {JwtService} from '@nestjs/jwt';
 
 @Injectable()
 export class AppServiceRecipe {
+
     private connexion: mysql.Pool;
-    
+
     constructor(private configService: ConfigService, private readonly jwtService: JwtService) {
         this.connexion = mysql.createPool({
             host: 'localhost',
@@ -26,47 +24,100 @@ export class AppServiceRecipe {
         await this.connexion.end();
     }
 
-    async PostRecipe(data : Recipe, id_author : number): Promise<number> {
+    async RecipeExists(idRecipe:number):Promise<boolean>{
         const query = `
-            INSERT INTO recette (id_auteur, titre, description, categorie_moment, categorie_type, 
-            categorie_origine, categorie_saison, vegetarien, sans_gluten, 
-            sans_fruits_a_coque, 
-            duree_preparation, duree_cuisson, duree_repos,
-            personne, difficulte, prix)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            SELECT COUNT(*) as total 
+            FROM recette r 
+            WHERE r.id = ?;
         `;
-        const [result]: any = await this.connexion.query(query, [id_author, data.title, data.description, data.meal_category, 
-            data.type_category, data.origin_category, data.season_category, data.vegetarian, data.gluten_free, data.nut_free, 
-            data.preparation_time, data.cooking_time, data.rest_time, data.people, data.difficulty, data.price])
-        return result.insertId
+        const [rows] : any = await this.connexion.query(query, [idRecipe]);
+        const recipeExists : boolean = rows[0].total > 0;
+        return recipeExists;
     }
 
-    async PostIngredients(id_recipe : number, ingredients : Ingredient[]) : Promise<void> {
+    async UserExistsAndHasTheRight(tokenJwtUser:string):Promise<number>{
+        // Ajout pour plus tard : On pourra ajouter ici une vérification pour empêcher un utilisateur banni de noter une recette. Pour le moment, aucune mention de “bannisement” n’est en vigueur dans la base de données.
+        const email:string = await WhoIAm(tokenJwtUser, this.jwtService);
         const query = `
-        INSERT INTO ingredient_plat (id_recette, nom, quantite, unite)
-        VALUES (?, ?, ?, ?)
+            SELECT COUNT(*) as total, u.id
+            FROM utilisateur u 
+            WHERE u.email = ?;
         `;
-
-        for (const ingredient of ingredients) {
-            await this.connexion.query(query, [id_recipe, ingredient.name, ingredient.quantity, ingredient.unit]);
+        const [rows] : any = await this.connexion.query(query, [email]);
+        const userExistsAndHasTheRight : boolean = rows[0].total > 0;
+        if (!userExistsAndHasTheRight){
+            return -1;
         }
+        return rows[0].id;
     }
 
-    async PostSteps(id_recipe : number, steps : Steps[]) : Promise<void> {
+    async UserHasAlreadyVoted(idRecipe:number, idUser:number):Promise<boolean>{
         const query = `
-        INSERT INTO preparation (id_recette, id_etape, texte)
-        VALUES (?, ?, ?)
+            SELECT COUNT(*) as total
+            FROM note n
+            WHERE n.id_recette = ? AND n.id_auteur = ?;
         `;
-
-        for (const step of steps) {
-            await this.connexion.query(query, [id_recipe, step.step_number, step.text]);
-        }
+        const [rows] : any = await this.connexion.query(query, [idRecipe, idUser]);
+        const userHasAlreadyVoted : boolean = rows[0].total > 0;
+        return userHasAlreadyVoted;
     }
 
-    async CreateRecipe(data : Recipe, id_author : number): Promise<number> {
-    const id_recipe = await this.PostRecipe(data, id_author);
-    await this.PostIngredients(id_recipe, data.ingredients);
-    await this.PostSteps(id_recipe, data.steps);
-    return id_recipe;
-}
+    async RecipeRating(target:number, idRecipe:number, tokenJwtUser:string) {
+        /* Risque à bloquer :
+        -* La note est hors limite.
+        -* La recette n'existe pas.
+        -* L'utilisateur n'existe pas ou n'as pas les droit (bannie).
+        -* L'utilisateur n'a pas voter deux fois, sinon, changer son vote.
+        */
+        if (target < 1) target = 1;
+        if (target > 5) target = 5; 
+
+        const recipeExists:boolean = await this.RecipeExists(idRecipe);
+        if (!recipeExists){
+            throw new BadRequestException("Aucune recette possédant cet identifiant n'existe.");
+        }
+
+        const idUser:number = await this.UserExistsAndHasTheRight(tokenJwtUser);
+        if (idUser < 0){
+            throw new BadRequestException("Ce token n’est associé à aucun compte ou est associé à un compte ne possédant pas les droits pour réaliser cette action.");
+        }
+
+        const userHasAlreadyVoted:boolean = await this.UserHasAlreadyVoted(idRecipe, idUser);
+
+        if (userHasAlreadyVoted) {
+            await this.connexion.query(
+                'UPDATE note SET note = ? WHERE id_recette = ? AND id_auteur = ?',
+                [target, idRecipe, idUser],
+            );
+        } else {
+            await this.connexion.query(
+                'INSERT INTO note (id_recette, id_auteur, note) VALUES (?, ?, ?)',
+                [idRecipe, idUser, target],
+            );
+        }
+
+        return {
+            message: userHasAlreadyVoted ? 'Note mise à jour.' : 'Note enregistrée.',
+        };
+    }
+
+    async NumberRatingsRecipe(idRecipe:number) : Promise<number> {
+        const query = `
+            SELECT COUNT(*) as total
+            FROM note n
+            WHERE n.id_recette = ?;
+        `;
+        const [rows] : any = await this.connexion.query(query, [idRecipe]);
+        return rows[0].total
+    }
+
+    async AverageRatingsRecipe(idRecipe:number) : Promise<number> {
+        const query = `
+            SELECT AVG(note) as total
+            FROM note n
+            WHERE n.id_recette = ?;
+        `;
+        const [rows] : any = await this.connexion.query(query, [idRecipe]);
+        return Math.floor(rows[0].total);
+    }
 }
