@@ -2,6 +2,7 @@
 import {useEffect, useState} from "react";
 import {Recipe} from "../Interface";
 import "./recipe.css";
+import {ReadCookieToken} from "../cookies";
 
 export const RecipeRating = async (target : number, setStar1: (value: string) => void, setStar2: (value: string) => void, setStar3: (value: string) => void, setStar4: (value: string) => void, setStar5: (value: string) => void, ) => {
     const starOff = "/picture/star/star-off-border.png";
@@ -48,6 +49,12 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
     }
 
     try {
+        const tokenJWT : string | null = await ReadCookieToken();
+        if (tokenJWT == null) {
+            console.log("L’utilisateur n’est pas connecté.");
+            return;
+        }
+
         const response = await fetch('http://localhost:3001/recipe/rating', {
             method: 'POST',
             headers: {
@@ -57,7 +64,7 @@ export const RecipeRating = async (target : number, setStar1: (value: string) =>
                 {
                     "target":target,
                     "id_recipe" : 1,
-                    "token_jwt_user":"string"
+                    "token_jwt_user":tokenJWT
                 }
             ),
         });
